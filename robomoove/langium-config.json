@@ -1,0 +1,15 @@
+{
+    "projectName": "RoboMoove",
+    "languages": [{
+        "id": "robo-moove",
+        "grammar": "src/language/robo-moove.langium",
+        "fileExtensions": [".rob"],
+        "textMate": {
+            "out": "syntaxes/robo-moove.tmLanguage.json"
+        },
+        "monarch": {
+            "out": "src/syntaxes/robo-moove.monarch.ts"
+        }
+    }],
+    "out": "src/language/generated"
+}
