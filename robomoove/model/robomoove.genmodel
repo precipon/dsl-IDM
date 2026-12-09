@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel"
+    modelDirectory="/robomoove/src-gen" creationIcons="false" editDirectory="/robomoove.edit/src-gen"
+    editorDirectory="/robomoove.editor/src-gen" modelPluginID="robomoove" modelName="Robomoove"
+    rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container" codeFormatting="true"
+    importerID="org.eclipse.emf.importer.ecore" complianceLevel="25.0" copyrightFields="false"
+    operationReflection="true" importOrganizing="true">
+  <foreignModel>robomoove.ecore</foreignModel>
+  <testsDirectory xsi:nil="true"/>
+  <genPackages prefix="Robomoove" disposableProviderFactory="true" ecorePackage="robomoove.ecore#/">
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="robomoove.ecore#//BinaryOperator">
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/EQ"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/OR"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/PLUS"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/MINUS"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/MULT"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/DIV"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/GT"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/LT"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/GET"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/LET"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/NEQ"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//BinaryOperator/AND"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="robomoove.ecore#//Units">
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Units/MM"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Units/M"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Units/CM"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Units/S"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Units/MIN"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="robomoove.ecore#//Type">
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Type/VOID"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Type/BOOL"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Type/INT"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="robomoove.ecore#//Direction">
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Direction/FORW"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Direction/BACKW"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Direction/LEFTS"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//Direction/RIGHTS"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="robomoove.ecore#//RotationDirection">
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//RotationDirection/CLOCK"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//RotationDirection/ANTICLOCK"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="robomoove.ecore#//MonoOperator">
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//MonoOperator/NEG"/>
+      <genEnumLiterals ecoreEnumLiteral="robomoove.ecore#//MonoOperator/NOT"/>
+    </genEnums>
+    <genClasses ecoreClass="robomoove.ecore#//Expression"/>
+    <genClasses ecoreClass="robomoove.ecore#//BinaryExpression">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//BinaryExpression/binop"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//BinaryExpression/binArg1"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//BinaryExpression/binArg2"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//ReferenceVariable">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//ReferenceVariable/variable"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Literal"/>
+    <genClasses ecoreClass="robomoove.ecore#//Boolean">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//Boolean/bool"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Integer">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//Integer/integer"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//MonoExpression">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//MonoExpression/unop"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//MonoExpression/monoArg"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Variable">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//Variable/name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//Variable/type"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Sensor"/>
+    <genClasses ecoreClass="robomoove.ecore#//Program">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//Program/Name"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//Program/function"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Function">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//Function/Name"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//Function/returnType"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference robomoove.ecore#//Function/statements"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference robomoove.ecore#//Function/functionParameter"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Statements"/>
+    <genClasses ecoreClass="robomoove.ecore#//Condition">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//Condition/conditionExpression"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//Condition/statements"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Loop">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//Loop/statements"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//Loop/loopExpression"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Return">
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//Return/returnValue"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Declaration">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference robomoove.ecore#//Declaration/expression"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference robomoove.ecore#//Declaration/variableName"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//InstructionRob"/>
+    <genClasses ecoreClass="robomoove.ecore#//Movement">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//Movement/Unit"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//Movement/Direction"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//Movement/movementValue"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Rotation">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute robomoove.ecore#//Rotation/rotationDirection"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference robomoove.ecore#//Rotation/rotationAngle"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Parameter">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference robomoove.ecore#//Parameter/variable"/>
+    </genClasses>
+    <genClasses ecoreClass="robomoove.ecore#//Timestmap"/>
+    <genClasses ecoreClass="robomoove.ecore#//Distance"/>
+  </genPackages>
+</genmodel:GenModel>
