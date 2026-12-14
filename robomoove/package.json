@@ -76,19 +76,26 @@
                 "configuration": "./language-configuration.json"
             }
         ],
-        "grammars": [
-            {
-                "language": "robo-moove",
-                "scopeName": "source.robo-moove",
-                "path": "syntaxes/robo-moove.tmLanguage.json"
-            }
-        ]
+    "grammars": [
+        {
+            "language": "robo-moove",
+            "scopeName": "source.robo-moove",
+            "path": "syntaxes/robo-moove.tmLanguage.json"
+        },
+        {
+            "scopeName": "source.robo-moove.injection",
+            "path": "syntaxes/robo-moove-injection.tmLanguage.json",
+            "injectTo": [
+                "source.robo-moove"
+            ]
+        }
+    ]
     },
     "activationEvents": [
         "onLanguage:robo-moove"
     ],
     "main": "./out/extension/main.cjs",
     "bin": {
-        "robo-moove-cli": "./bin/cli.js"
+        "robo-moove-cli": "./out/cli/cli.js"
     }
 }

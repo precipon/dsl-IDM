@@ -10,6 +10,7 @@ import { AbstractAstReflection } from 'langium';
 export const RoboMooveTerminals = {
     WS: /\s+/,
     ID: /[_a-zA-Z][\w_]*/,
+    INT: /[0-9]+/,
     ML_COMMENT: /\/\*[\s\S]*?\*\//,
     SL_COMMENT: /\/\/[^\n\r]*/,
 };
@@ -18,61 +19,416 @@ export type RoboMooveTerminalNames = keyof typeof RoboMooveTerminals;
 
 export type RoboMooveKeywordNames = 
     | "!"
-    | "Hello"
-    | "person";
+    | "!="
+    | "&&"
+    | "("
+    | ")"
+    | "*"
+    | "+"
+    | ","
+    | "-"
+    | "/"
+    | "<"
+    | "<="
+    | "="
+    | "=="
+    | ">"
+    | ">="
+    | "Anticlock"
+    | "Backward"
+    | "Clock"
+    | "Forward"
+    | "Left"
+    | "Right"
+    | "boolean"
+    | "cm"
+    | "false"
+    | "getDistance"
+    | "getTimestamp"
+    | "if"
+    | "in"
+    | "let"
+    | "loop"
+    | "m"
+    | "min"
+    | "mm"
+    | "number"
+    | "return"
+    | "s"
+    | "setSpeed"
+    | "true"
+    | "var"
+    | "void"
+    | "{"
+    | "||"
+    | "}";
 
 export type RoboMooveTokenNames = RoboMooveTerminalNames | RoboMooveKeywordNames;
 
-export interface Greeting extends AstNode {
-    readonly $container: Model;
-    readonly $type: 'Greeting';
-    person: Reference<Person>;
+export type BinaryOperator = '!=' | '&&' | '*' | '+' | '-' | '/' | '<' | '<=' | '==' | '>' | '>=' | '||';
+
+export type DataType = 'boolean' | 'number' | 'void';
+
+export type Direction = 'Backward' | 'Forward' | 'Left' | 'Right';
+
+export type Expression = BinaryExpression | CallFunction | Literal | MonoExpression | ReferenceVariable | Sensor;
+
+export const Expression = 'Expression';
+
+export function isExpression(item: unknown): item is Expression {
+    return reflection.isInstance(item, Expression);
 }
 
-export const Greeting = 'Greeting';
+export type Literal = BooleanLiteral | IntegerLiteral;
 
-export function isGreeting(item: unknown): item is Greeting {
-    return reflection.isInstance(item, Greeting);
+export const Literal = 'Literal';
+
+export function isLiteral(item: unknown): item is Literal {
+    return reflection.isInstance(item, Literal);
 }
 
-export interface Model extends AstNode {
-    readonly $type: 'Model';
-    greetings: Array<Greeting>;
-    persons: Array<Person>;
+export type MonoOperator = '!' | '-';
+
+export type RotationDirection = 'Anticlock' | 'Clock';
+
+export type Sensor = Distance | Timestamp;
+
+export const Sensor = 'Sensor';
+
+export function isSensor(item: unknown): item is Sensor {
+    return reflection.isInstance(item, Sensor);
 }
 
-export const Model = 'Model';
+export type Statement = Assignment | CallFunction | Condition | Declaration | Loop | Movement | Return | Rotation | SetSpeed;
 
-export function isModel(item: unknown): item is Model {
-    return reflection.isInstance(item, Model);
+export const Statement = 'Statement';
+
+export function isStatement(item: unknown): item is Statement {
+    return reflection.isInstance(item, Statement);
 }
 
-export interface Person extends AstNode {
-    readonly $container: Model;
-    readonly $type: 'Person';
+export type Units = 'cm' | 'm' | 'min' | 'mm' | 's';
+
+export interface Assignment extends AstNode {
+    readonly $container: Condition | FunctionDef | Loop;
+    readonly $type: 'Assignment';
+    expression: Expression;
+    variable: Reference<Variable>;
+}
+
+export const Assignment = 'Assignment';
+
+export function isAssignment(item: unknown): item is Assignment {
+    return reflection.isInstance(item, Assignment);
+}
+
+export interface BinaryExpression extends AstNode {
+    readonly $container: Assignment | BinaryExpression | CallFunction | Condition | Declaration | Loop | MonoExpression | Movement | Return | Rotation | SetSpeed;
+    readonly $type: 'BinaryExpression';
+    binArg1: Expression;
+    binArg2: Expression;
+    binop: BinaryOperator;
+}
+
+export const BinaryExpression = 'BinaryExpression';
+
+export function isBinaryExpression(item: unknown): item is BinaryExpression {
+    return reflection.isInstance(item, BinaryExpression);
+}
+
+export interface BooleanLiteral extends AstNode {
+    readonly $container: Assignment | BinaryExpression | CallFunction | Condition | Declaration | Loop | MonoExpression | Movement | Return | Rotation | SetSpeed;
+    readonly $type: 'BooleanLiteral';
+    bool: boolean;
+}
+
+export const BooleanLiteral = 'BooleanLiteral';
+
+export function isBooleanLiteral(item: unknown): item is BooleanLiteral {
+    return reflection.isInstance(item, BooleanLiteral);
+}
+
+export interface CallFunction extends AstNode {
+    readonly $container: Assignment | BinaryExpression | CallFunction | Condition | Declaration | FunctionDef | Loop | MonoExpression | Movement | Return | Rotation | SetSpeed;
+    readonly $type: 'CallFunction';
+    args: Array<Expression>;
+    function: Reference<FunctionDef>;
+}
+
+export const CallFunction = 'CallFunction';
+
+export function isCallFunction(item: unknown): item is CallFunction {
+    return reflection.isInstance(item, CallFunction);
+}
+
+export interface Condition extends AstNode {
+    readonly $container: Condition | FunctionDef | Loop;
+    readonly $type: 'Condition';
+    conditionExpression: Expression;
+    statements: Array<Statement>;
+}
+
+export const Condition = 'Condition';
+
+export function isCondition(item: unknown): item is Condition {
+    return reflection.isInstance(item, Condition);
+}
+
+export interface Distance extends AstNode {
+    readonly $container: Assignment | BinaryExpression | CallFunction | Condition | Declaration | Loop | MonoExpression | Movement | Return | Rotation | SetSpeed;
+    readonly $type: 'Distance';
+}
+
+export const Distance = 'Distance';
+
+export function isDistance(item: unknown): item is Distance {
+    return reflection.isInstance(item, Distance);
+}
+
+export interface FunctionDef extends AstNode {
+    readonly $container: Program;
+    readonly $type: 'FunctionDef';
+    functionParameter: Array<Parameter>;
     name: string;
+    returnType: DataType;
+    statements: Array<Statement>;
 }
 
-export const Person = 'Person';
+export const FunctionDef = 'FunctionDef';
 
-export function isPerson(item: unknown): item is Person {
-    return reflection.isInstance(item, Person);
+export function isFunctionDef(item: unknown): item is FunctionDef {
+    return reflection.isInstance(item, FunctionDef);
+}
+
+export interface IntegerLiteral extends AstNode {
+    readonly $container: Assignment | BinaryExpression | CallFunction | Condition | Declaration | Loop | MonoExpression | Movement | Return | Rotation | SetSpeed;
+    readonly $type: 'IntegerLiteral';
+    integer: number;
+}
+
+export const IntegerLiteral = 'IntegerLiteral';
+
+export function isIntegerLiteral(item: unknown): item is IntegerLiteral {
+    return reflection.isInstance(item, IntegerLiteral);
+}
+
+export interface Loop extends AstNode {
+    readonly $container: Condition | FunctionDef | Loop;
+    readonly $type: 'Loop';
+    loopExpression: Expression;
+    statements: Array<Statement>;
+}
+
+export const Loop = 'Loop';
+
+export function isLoop(item: unknown): item is Loop {
+    return reflection.isInstance(item, Loop);
+}
+
+export interface MonoExpression extends AstNode {
+    readonly $container: Assignment | BinaryExpression | CallFunction | Condition | Declaration | Loop | MonoExpression | Movement | Return | Rotation | SetSpeed;
+    readonly $type: 'MonoExpression';
+    monoArg: Expression;
+    unop: MonoOperator;
+}
+
+export const MonoExpression = 'MonoExpression';
+
+export function isMonoExpression(item: unknown): item is MonoExpression {
+    return reflection.isInstance(item, MonoExpression);
+}
+
+export interface Movement extends AstNode {
+    readonly $container: Condition | FunctionDef | Loop;
+    readonly $type: 'Movement';
+    direction: Direction;
+    movementValue: Expression;
+    unit?: Units;
+}
+
+export const Movement = 'Movement';
+
+export function isMovement(item: unknown): item is Movement {
+    return reflection.isInstance(item, Movement);
+}
+
+export interface Program extends AstNode {
+    readonly $type: 'Program';
+    function: Array<FunctionDef>;
+}
+
+export const Program = 'Program';
+
+export function isProgram(item: unknown): item is Program {
+    return reflection.isInstance(item, Program);
+}
+
+export interface ReferenceVariable extends AstNode {
+    readonly $container: Assignment | BinaryExpression | CallFunction | Condition | Declaration | Loop | MonoExpression | Movement | Return | Rotation | SetSpeed;
+    readonly $type: 'ReferenceVariable';
+    variable: Reference<Variable>;
+}
+
+export const ReferenceVariable = 'ReferenceVariable';
+
+export function isReferenceVariable(item: unknown): item is ReferenceVariable {
+    return reflection.isInstance(item, ReferenceVariable);
+}
+
+export interface Return extends AstNode {
+    readonly $container: Condition | FunctionDef | Loop;
+    readonly $type: 'Return';
+    returnValue: Expression;
+}
+
+export const Return = 'Return';
+
+export function isReturn(item: unknown): item is Return {
+    return reflection.isInstance(item, Return);
+}
+
+export interface Rotation extends AstNode {
+    readonly $container: Condition | FunctionDef | Loop;
+    readonly $type: 'Rotation';
+    rotationAngle: Expression;
+    rotationDirection: RotationDirection;
+}
+
+export const Rotation = 'Rotation';
+
+export function isRotation(item: unknown): item is Rotation {
+    return reflection.isInstance(item, Rotation);
+}
+
+export interface SetSpeed extends AstNode {
+    readonly $container: Condition | FunctionDef | Loop;
+    readonly $type: 'SetSpeed';
+    speed: Expression;
+    unit?: Units;
+}
+
+export const SetSpeed = 'SetSpeed';
+
+export function isSetSpeed(item: unknown): item is SetSpeed {
+    return reflection.isInstance(item, SetSpeed);
+}
+
+export interface Timestamp extends AstNode {
+    readonly $container: Assignment | BinaryExpression | CallFunction | Condition | Declaration | Loop | MonoExpression | Movement | Return | Rotation | SetSpeed;
+    readonly $type: 'Timestamp';
+}
+
+export const Timestamp = 'Timestamp';
+
+export function isTimestamp(item: unknown): item is Timestamp {
+    return reflection.isInstance(item, Timestamp);
+}
+
+export interface Variable extends AstNode {
+    readonly $container: Condition | FunctionDef | Loop;
+    readonly $type: 'Declaration' | 'Parameter' | 'Variable';
+    name: string;
+    type: DataType;
+}
+
+export const Variable = 'Variable';
+
+export function isVariable(item: unknown): item is Variable {
+    return reflection.isInstance(item, Variable);
+}
+
+export interface Declaration extends Variable {
+    readonly $container: Condition | FunctionDef | Loop;
+    readonly $type: 'Declaration';
+    expression: Expression;
+    unit?: Units;
+}
+
+export const Declaration = 'Declaration';
+
+export function isDeclaration(item: unknown): item is Declaration {
+    return reflection.isInstance(item, Declaration);
+}
+
+export interface Parameter extends Variable {
+    readonly $container: FunctionDef;
+    readonly $type: 'Parameter';
+}
+
+export const Parameter = 'Parameter';
+
+export function isParameter(item: unknown): item is Parameter {
+    return reflection.isInstance(item, Parameter);
 }
 
 export type RoboMooveAstType = {
-    Greeting: Greeting
-    Model: Model
-    Person: Person
+    Assignment: Assignment
+    BinaryExpression: BinaryExpression
+    BooleanLiteral: BooleanLiteral
+    CallFunction: CallFunction
+    Condition: Condition
+    Declaration: Declaration
+    Distance: Distance
+    Expression: Expression
+    FunctionDef: FunctionDef
+    IntegerLiteral: IntegerLiteral
+    Literal: Literal
+    Loop: Loop
+    MonoExpression: MonoExpression
+    Movement: Movement
+    Parameter: Parameter
+    Program: Program
+    ReferenceVariable: ReferenceVariable
+    Return: Return
+    Rotation: Rotation
+    Sensor: Sensor
+    SetSpeed: SetSpeed
+    Statement: Statement
+    Timestamp: Timestamp
+    Variable: Variable
 }
 
 export class RoboMooveAstReflection extends AbstractAstReflection {
 
     getAllTypes(): string[] {
-        return [Greeting, Model, Person];
+        return [Assignment, BinaryExpression, BooleanLiteral, CallFunction, Condition, Declaration, Distance, Expression, FunctionDef, IntegerLiteral, Literal, Loop, MonoExpression, Movement, Parameter, Program, ReferenceVariable, Return, Rotation, Sensor, SetSpeed, Statement, Timestamp, Variable];
     }
 
     protected override computeIsSubtype(subtype: string, supertype: string): boolean {
         switch (subtype) {
+            case Assignment:
+            case Condition:
+            case Loop:
+            case Movement:
+            case Return:
+            case Rotation:
+            case SetSpeed: {
+                return this.isSubtype(Statement, supertype);
+            }
+            case BinaryExpression:
+            case Literal:
+            case MonoExpression:
+            case ReferenceVariable:
+            case Sensor: {
+                return this.isSubtype(Expression, supertype);
+            }
+            case BooleanLiteral:
+            case IntegerLiteral: {
+                return this.isSubtype(Literal, supertype);
+            }
+            case CallFunction: {
+                return this.isSubtype(Expression, supertype) || this.isSubtype(Statement, supertype);
+            }
+            case Declaration: {
+                return this.isSubtype(Statement, supertype) || this.isSubtype(Variable, supertype);
+            }
+            case Distance:
+            case Timestamp: {
+                return this.isSubtype(Sensor, supertype);
+            }
+            case Parameter: {
+                return this.isSubtype(Variable, supertype);
+            }
             default: {
                 return false;
             }
@@ -82,8 +438,12 @@ export class RoboMooveAstReflection extends AbstractAstReflection {
     getReferenceType(refInfo: ReferenceInfo): string {
         const referenceId = `${refInfo.container.$type}:${refInfo.property}`;
         switch (referenceId) {
-            case 'Greeting:person': {
-                return Person;
+            case 'Assignment:variable':
+            case 'ReferenceVariable:variable': {
+                return Variable;
+            }
+            case 'CallFunction:function': {
+                return FunctionDef;
             }
             default: {
                 throw new Error(`${referenceId} is not a valid reference id.`);
@@ -93,28 +453,166 @@ export class RoboMooveAstReflection extends AbstractAstReflection {
 
     getTypeMetaData(type: string): TypeMetaData {
         switch (type) {
-            case Greeting: {
+            case Assignment: {
                 return {
-                    name: Greeting,
+                    name: Assignment,
                     properties: [
-                        { name: 'person' }
+                        { name: 'expression' },
+                        { name: 'variable' }
                     ]
                 };
             }
-            case Model: {
+            case BinaryExpression: {
                 return {
-                    name: Model,
+                    name: BinaryExpression,
                     properties: [
-                        { name: 'greetings', defaultValue: [] },
-                        { name: 'persons', defaultValue: [] }
+                        { name: 'binArg1' },
+                        { name: 'binArg2' },
+                        { name: 'binop' }
                     ]
                 };
             }
-            case Person: {
+            case BooleanLiteral: {
                 return {
-                    name: Person,
+                    name: BooleanLiteral,
                     properties: [
-                        { name: 'name' }
+                        { name: 'bool', defaultValue: false }
+                    ]
+                };
+            }
+            case CallFunction: {
+                return {
+                    name: CallFunction,
+                    properties: [
+                        { name: 'args', defaultValue: [] },
+                        { name: 'function' }
+                    ]
+                };
+            }
+            case Condition: {
+                return {
+                    name: Condition,
+                    properties: [
+                        { name: 'conditionExpression' },
+                        { name: 'statements', defaultValue: [] }
+                    ]
+                };
+            }
+            case FunctionDef: {
+                return {
+                    name: FunctionDef,
+                    properties: [
+                        { name: 'functionParameter', defaultValue: [] },
+                        { name: 'name' },
+                        { name: 'returnType' },
+                        { name: 'statements', defaultValue: [] }
+                    ]
+                };
+            }
+            case IntegerLiteral: {
+                return {
+                    name: IntegerLiteral,
+                    properties: [
+                        { name: 'integer' }
+                    ]
+                };
+            }
+            case Loop: {
+                return {
+                    name: Loop,
+                    properties: [
+                        { name: 'loopExpression' },
+                        { name: 'statements', defaultValue: [] }
+                    ]
+                };
+            }
+            case MonoExpression: {
+                return {
+                    name: MonoExpression,
+                    properties: [
+                        { name: 'monoArg' },
+                        { name: 'unop' }
+                    ]
+                };
+            }
+            case Movement: {
+                return {
+                    name: Movement,
+                    properties: [
+                        { name: 'direction' },
+                        { name: 'movementValue' },
+                        { name: 'unit' }
+                    ]
+                };
+            }
+            case Program: {
+                return {
+                    name: Program,
+                    properties: [
+                        { name: 'function', defaultValue: [] }
+                    ]
+                };
+            }
+            case ReferenceVariable: {
+                return {
+                    name: ReferenceVariable,
+                    properties: [
+                        { name: 'variable' }
+                    ]
+                };
+            }
+            case Return: {
+                return {
+                    name: Return,
+                    properties: [
+                        { name: 'returnValue' }
+                    ]
+                };
+            }
+            case Rotation: {
+                return {
+                    name: Rotation,
+                    properties: [
+                        { name: 'rotationAngle' },
+                        { name: 'rotationDirection' }
+                    ]
+                };
+            }
+            case SetSpeed: {
+                return {
+                    name: SetSpeed,
+                    properties: [
+                        { name: 'speed' },
+                        { name: 'unit' }
+                    ]
+                };
+            }
+            case Variable: {
+                return {
+                    name: Variable,
+                    properties: [
+                        { name: 'name' },
+                        { name: 'type' }
+                    ]
+                };
+            }
+            case Declaration: {
+                return {
+                    name: Declaration,
+                    properties: [
+                        { name: 'expression' },
+                        { name: 'name' },
+                        { name: 'type' },
+                        { name: 'unit' }
+                    ]
+                };
+            }
+            case Parameter: {
+                return {
+                    name: Parameter,
+                    properties: [
+                        { name: 'name' },
+                        { name: 'type' }
                     ]
                 };
             }
