@@ -21,8 +21,127 @@ a:visited {
 }
 /* for monaco */
 .wrapper {
-    padding: 0 5%;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
 }
+
 #monaco-editor-root {
-    height: calc(100vh - 7.5rem - 70px);
+    flex-grow: 1;
+    width: 100%;
+}
+
+/* Simulator */
+canvas {
+    display: block;
+}
+
+#buttons {
+    display: flex;
+    justify-content: center;
+}
+
+.build {
+    display: inline;
+    margin: 8px 10px;
+    width: 300px;
+    height: 30px;
+    background: none;
+    border: 2px #fff solid;
+    color: #fff;
+    transition: 0.3s;
+    font-size: 1.2rem;
+    border-radius: 4px;
+}
+
+.build:hover {
+    border-color: #6cf;
+    color: #6cf;
+    cursor: pointer;
+}
+
+.build:active {
+    color: #fff;
+    border-color: #fff;
+}
+
+#page-wrapper {
+    display: flex;
+    max-width: 2000px;
+    margin: 4px auto;
+    padding: 4px;
+    min-height: 80vh;
+    justify-content: center;
+}
+
+#page-wrapper .editor {
+    display: flex;
+    width: 45%;
+}
+
+#page-wrapper .simulator {
+    display: flex;
+    width: 55%;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1;
+    inset: 0;
+    overflow: auto;
+    background-color: rgba(0, 0, 0, 0.4);
+}
+
+.modal-content {
+    background-color: #fefefe;
+    position: relative;
+    margin: auto;
+    padding: 0;
+    border: 1px solid #888;
+    width: 80%;
+    box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+}
+
+.modal-header {
+    padding: 2px 16px;
+    color: white;
+    background-color: #880000;
+}
+
+#validModal .modal-header {
+    background-color: #008800;
+}
+
+.modal-body {
+    padding: 2px 16px;
+    color: #222;
+}
+
+.close {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.close:hover,
+.close:focus {
+    color: black;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+@media (max-width: 1000px) {
+    #page-wrapper {
+        display: block;
+        min-height: auto;
+    }
+
+    #page-wrapper .editor,
+    #page-wrapper .simulator {
+        display: block;
+        width: auto;
+    }
 }

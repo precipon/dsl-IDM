@@ -1,0 +1,9 @@
+let void entry () {
+    setSpeed(500 in mm)
+    var number segments = 0
+    loop segments < 36 {
+        Forward 174 in mm
+        Clock 10
+        segments = segments + 1
+    }
+}

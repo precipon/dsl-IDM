@@ -1,15 +1,15 @@
 let void entry () {
-    setSpeed(150 in mm)
+    setSpeed(10+10 in mm)
     var number count = 0
-    loop count < 5
+    loop true
     {
         count = count + 1
-        square()
+        square(square(30)*10/5)
     }
 }
 
-let void square(){
-    Forward 30 in cm
+let number square(number x){
+    Forward x in cm
     Clock 90
     Forward 300 in mm
     Clock 90
@@ -17,4 +17,5 @@ let void square(){
     Clock 90
     Forward 300 in mm
     Clock 90
+    return x
 }

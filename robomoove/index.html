@@ -1,22 +1,63 @@
 <!DOCTYPE html>
 <html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link href="static/styles.css" rel="stylesheet">
+        <title>RoboMoove Interpreter</title>
+    </head>
+    <body>
+        <main>
+            <h1>RoboMoove Interpreter</h1>
+            <div id="buttons">
+                <input class="build" type="button" value="Parse and Validate" onclick="window.hello()">
+                <input class="build" type="button" value="Execute Simulation" onclick="window.execute()">
+                <input class="build" type="button" value="Restart Simulation" onclick="window.resetSimulation()">
+                <input class="build" type="button" value="Clear Data" onclick="window.setup()">
+            </div>
+            <div id="page-wrapper">
+                <div class="editor">
+                    <div class="wrapper">
+                        <div id="monaco-editor-root"></div>
+                    </div>
+                </div>
+                <div class="simulator" id="simulator-wrapper">
+                    <canvas id="simulator"></canvas>
+                </div>
+            </div>
+            <div id="errorModal" class="modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <span class="close">&times;</span>
+                        <h2>RoboMoove validation/runtime message</h2>
+                    </div>
+                    <div class="modal-body"></div>
+                </div>
+            </div>
+            <div id="validModal" class="modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <span class="close">&times;</span>
+                        <h2>RoboMoove validation</h2>
+                    </div>
+                    <div class="modal-body">Your program is valid.</div>
+                </div>
+            </div>
+            <footer>
+                <p style="font-style: italic">Powered by</p>
+                <img width="125" src="https://langium.org/assets/langium_logo_w_nib.svg" alt="Langium">
+            </footer>
+        </main>
+        <script type="module">
+            import './src/web/lib/block.ts';
+            import './src/web/lib/robot.ts';
+            import './src/web/lib/wall.ts';
+            import './src/web/lib/sketch.ts';
+            import { configureMonacoWorkers } from './src/setupCommon.ts';
+            import { executeClassic } from './src/setupClassic.ts';
 
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Langium Web</title>
-    <link href="./static/styles.css" rel="stylesheet"/>
-</head>
-
-<body>
-    <div style="padding: 5px">
-        <h1>RoboMoove in Langium</h1>
-        Please select which grammar definition you want to use with monaco-editor:
-        <br>
-        <a href="./static/monacoClassic.html">RoboMoove + Monarch (Classic monaco-editor config)</a>
-        <br>
-        <a href="./static/monacoExtended.html">RoboMoove + Textmate (Extended Vscode Extension Config)</a>
-    </div>
-</body>
-
+            configureMonacoWorkers();
+            await executeClassic(document.getElementById('monaco-editor-root'));
+        </script>
+    </body>
 </html>
