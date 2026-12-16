@@ -2,6 +2,7 @@ import { type Module, inject } from 'langium';
 import { createDefaultModule, createDefaultSharedModule, type DefaultSharedModuleContext, type LangiumServices, type LangiumSharedServices, type PartialLangiumServices } from 'langium/lsp';
 import { RoboMooveGeneratedModule, RoboMooveGeneratedSharedModule } from './generated/module.js';
 import { RoboMooveValidator, registerValidationChecks } from './robo-moove-validator.js';
+import { RoboMooveAcceptWeaver } from '../semantics/robo-moove-accept-weaver.js';
 
 /**
  * Declaration of custom services - add your own service classes here.
@@ -9,6 +10,9 @@ import { RoboMooveValidator, registerValidationChecks } from './robo-moove-valid
 export type RoboMooveAddedServices = {
     validation: {
         RoboMooveValidator: RoboMooveValidator
+    }
+    semantics: {
+        RoboMooveAcceptWeaver: RoboMooveAcceptWeaver
     }
 }
 
@@ -26,6 +30,9 @@ export type RoboMooveServices = LangiumServices & RoboMooveAddedServices
 export const RoboMooveModule: Module<RoboMooveServices, PartialLangiumServices & RoboMooveAddedServices> = {
     validation: {
         RoboMooveValidator: () => new RoboMooveValidator()
+    },
+    semantics: {
+        RoboMooveAcceptWeaver: services => new RoboMooveAcceptWeaver(services)
     }
 };
 
@@ -59,6 +66,8 @@ export function createRoboMooveServices(context: DefaultSharedModuleContext): {
     );
     shared.ServiceRegistry.register(RoboMoove);
     registerValidationChecks(RoboMoove);
+    // Instantiation registers the generated accept methods on AST nodes before interpretation.
+    void RoboMoove.semantics.RoboMooveAcceptWeaver;
     if (!context.connection) {
         // We don't run inside a language server
         // Therefore, initialize the configuration provider instantly

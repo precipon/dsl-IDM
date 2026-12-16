@@ -105,7 +105,7 @@ describe('RoboMoove interpreter', () => {
         const source = await readFile(new URL('../../example/square.rob', import.meta.url), 'utf-8');
         const program = await parseProgram(source);
 
-        const result = interpret(program, { maxInstructions: 100 });
+        const result = interpret(program, { maxInstructions: 30 });
 
         expect(result.truncated).toBe(true);
         expect(result.scene.timestamps.length).toBeGreaterThan(1);

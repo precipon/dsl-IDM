@@ -1,20 +1,36 @@
 import type {
-    Assignment,
     BinaryExpression,
     CallFunction,
-    Condition,
-    Declaration,
     Expression,
     FunctionDef,
-    Loop,
-    Movement,
     Program,
-    Rotation,
-    SetSpeed,
     Statement,
     Units,
     Variable
 } from '../language/generated/ast.js';
+import type {
+    Assignment as VisitorAssignment,
+    BinaryExpression as VisitorBinaryExpression,
+    BooleanLiteral as VisitorBooleanLiteral,
+    CallFunction as VisitorCallFunction,
+    Condition as VisitorCondition,
+    Declaration as VisitorDeclaration,
+    Distance as VisitorDistance,
+    FunctionDef as VisitorFunctionDef,
+    IntegerLiteral as VisitorIntegerLiteral,
+    Loop as VisitorLoop,
+    MonoExpression as VisitorMonoExpression,
+    Movement as VisitorMovement,
+    Parameter as VisitorParameter,
+    Program as VisitorProgram,
+    ReferenceVariable as VisitorReferenceVariable,
+    Return as VisitorReturn,
+    Rotation as VisitorRotation,
+    SetSpeed as VisitorSetSpeed,
+    Timestamp as VisitorTimestamp,
+    Variable as VisitorVariable,
+    RoboMooveVisitor
+} from './robo-moove-visitor.js';
 import { Timestamp } from '../web/simulator/entities.js';
 import { BaseScene } from '../web/simulator/scene.js';
 import type { Vector } from '../web/simulator/utils.js';
@@ -67,17 +83,36 @@ export class InterpreterRuntimeError extends Error {
 // Signal de contrôle interne : seule la boucle d'exécution le convertit en résultat tronqué.
 class ExecutionLimitReached extends Error {}
 
+type AcceptingNode = {
+    accept(visitor: RoboMooveVisitor): unknown;
+};
+
+function isAcceptingNode(node: object): node is AcceptingNode {
+    return typeof (node as Partial<AcceptingNode>).accept === 'function';
+}
+
+function acceptVisitor<T>(node: object, visitor: RoboMooveVisitor): T {
+    if (!isAcceptingNode(node)) {
+        throw new InterpreterRuntimeError(
+            'The AST node has no visitor accept method; ensure the Langium accept weaver is initialized.'
+        );
+    }
+    return node.accept(visitor) as T;
+}
+
 /** Interprète le point d'entrée `entry` et retourne une scène sérialisable. */
 export function interpret(program: Program, options: InterpreterOptions = {}): SimulationResult {
     const interpreter = new RoboMooveInterpreter(program, options);
     return interpreter.run();
 }
 
-class RoboMooveInterpreter {
+class RoboMooveInterpreter implements RoboMooveVisitor {
     private readonly scene = new BaseScene();
 
     // Chaque appel possède son propre cadre; les clés AST évitent les collisions de noms.
     private readonly frames: Map<Variable, RuntimeValue>[] = [];
+    private readonly invocationArguments: RuntimeValue[][] = [];
+    private readonly sensorUnits: (Units | undefined)[] = [];
     private readonly maxInstructions: number;
     private readonly maxCallDepth: number;
     private instructionCount = 0;
@@ -96,16 +131,21 @@ class RoboMooveInterpreter {
         }
     }
 
-    /** Exécute `entry`; une limite atteinte conserve et retourne l'état partiel. */
+    /** Démarre la visite sur le nœud racine du programme. */
     run(): SimulationResult {
-        const entry = this.program.function.find(fn => fn.name === 'entry');
+        return acceptVisitor(this.program, this);
+    }
+
+    /** Visite le programme, lance entry et transforme une limite en résultat partiel. */
+    visitProgram(program: VisitorProgram): SimulationResult {
+        const entry = program.function.find(fn => fn.name === 'entry');
         if (!entry) {
             throw new InterpreterRuntimeError('The program does not define an entry function.');
         }
 
         let truncated = false;
         try {
-            this.executeFunction(entry, []);
+            this.invokeFunction(entry, []);
         } catch (error) {
             if (error instanceof ExecutionLimitReached) {
                 truncated = true;
@@ -117,8 +157,19 @@ class RoboMooveInterpreter {
         return { scene: serializeScene(this.scene), truncated };
     }
 
-    /** Lie les paramètres, exécute le corps, puis retire toujours son cadre d'environnement. */
-    private executeFunction(fn: FunctionDef, args: RuntimeValue[]): RuntimeValue {
+    /** Passe les arguments au visiteur FunctionDef sans ajouter de paramètre à accept(). */
+    private invokeFunction(fn: FunctionDef, args: RuntimeValue[]): RuntimeValue {
+        this.invocationArguments.push(args);
+        try {
+            return acceptVisitor(fn, this);
+        } finally {
+            this.invocationArguments.pop();
+        }
+    }
+
+    /** Crée le cadre local, exécute la fonction et propage sa valeur de retour. */
+    visitFunctionDef(fn: VisitorFunctionDef): RuntimeValue {
+        const args = this.invocationArguments[this.invocationArguments.length - 1] ?? [];
         if (fn.functionParameter.length !== args.length) {
             throw new InterpreterRuntimeError(
                 `${fn.name} expects ${fn.functionParameter.length} argument(s), got ${args.length}.`
@@ -156,7 +207,14 @@ class RoboMooveInterpreter {
     private executeStatements(statements: Statement[]): ExecutionResult {
         for (const statement of statements) {
             this.consumeInstruction();
-            const result = this.executeStatement(statement);
+            let result: ExecutionResult;
+            if (statement.$type === 'CallFunction') {
+                // Un appel peut être une instruction ou une expression; sa valeur est ignorée ici.
+                acceptVisitor<RuntimeValue>(statement, this);
+                result = NO_RETURN;
+            } else {
+                result = acceptVisitor<ExecutionResult>(statement, this);
+            }
             if (result.returned) {
                 return result;
             }
@@ -164,54 +222,36 @@ class RoboMooveInterpreter {
         return NO_RETURN;
     }
 
-    /** Distribue chaque nœud Statement vers sa sémantique dédiée. */
-    private executeStatement(statement: Statement): ExecutionResult {
-        switch (statement.$type) {
-            case 'Assignment':
-                this.executeAssignment(statement);
-                return NO_RETURN;
-            case 'CallFunction':
-                this.evaluateCall(statement);
-                return NO_RETURN;
-            case 'Condition':
-                return this.executeCondition(statement);
-            case 'Declaration':
-                this.executeDeclaration(statement);
-                return NO_RETURN;
-            case 'Loop':
-                return this.executeLoop(statement);
-            case 'Movement':
-                this.executeMovement(statement);
-                return NO_RETURN;
-            case 'Return':
-                return { returned: true, value: this.evaluate(statement.returnValue) };
-            case 'Rotation':
-                this.executeRotation(statement);
-                return NO_RETURN;
-            case 'SetSpeed':
-                this.executeSetSpeed(statement);
-                return NO_RETURN;
-            default:
-                return assertNever(statement);
-        }
-    }
-
-    /** Réévalue une variable dans le cadre qui l'a déclarée, en partant du plus récent. */
-    private executeAssignment(assignment: Assignment): void {
+    /** Résout la variable liée par Langium, vérifie son type puis met à jour son cadre. */
+    visitAssignment(assignment: VisitorAssignment): ExecutionResult {
         const variable = this.resolveReference(assignment.variable.ref, 'assignment target');
         const value = this.evaluate(assignment.expression);
         this.assertValueType(value, variable.type, `variable '${variable.name}'`);
         for (let index = this.frames.length - 1; index >= 0; index--) {
             if (this.frames[index].has(variable)) {
                 this.frames[index].set(variable, value);
-                return;
+                return NO_RETURN;
             }
         }
         throw new InterpreterRuntimeError(`Variable '${variable.name}' is not initialized.`);
     }
 
-    /** Évalue l'initialiseur dans l'unité déclarée avant de l'associer au nœud variable. */
-    private executeDeclaration(declaration: Declaration): void {
+    /** Le même nœud CallFunction sert aux appels-instructions et aux appels-expressions. */
+    visitCallFunction(call: VisitorCallFunction): RuntimeValue {
+        return this.evaluateCall(call);
+    }
+
+    /** N'exécute le corps conditionnel que si l'expression évaluée est vraie. */
+    visitCondition(condition: VisitorCondition): ExecutionResult {
+        const value = this.evaluate(condition.conditionExpression);
+        if (typeof value !== 'boolean') {
+            throw new InterpreterRuntimeError('The condition of an if statement must be boolean.');
+        }
+        return value ? this.executeStatements(condition.statements) : NO_RETURN;
+    }
+
+    /** Évalue l'initialiseur avec l'unité déclarée puis stocke la valeur dans le cadre local. */
+    visitDeclaration(declaration: VisitorDeclaration): ExecutionResult {
         const value = this.evaluate(declaration.expression, declaration.unit);
         this.assertValueType(value, declaration.type, `variable '${declaration.name}'`);
         const frame = this.frames[this.frames.length - 1];
@@ -219,25 +259,11 @@ class RoboMooveInterpreter {
             throw new InterpreterRuntimeError('A variable declaration was evaluated outside a function.');
         }
         frame.set(declaration, value);
-    }
-
-    /** Une condition non booléenne est une erreur d'exécution plutôt qu'une conversion implicite. */
-    private executeCondition(condition: Condition): ExecutionResult {
-        const value = this.evaluate(condition.conditionExpression);
-        if (typeof value !== 'boolean') {
-            throw new InterpreterRuntimeError('The condition of an if statement must be boolean.');
-        }
-        if (value) {
-            return this.executeStatements(condition.statements);
-        }
         return NO_RETURN;
     }
 
-    /**
-     * Une expression booléenne est réévaluée après chaque tour; une expression numérique
-     * fixe le nombre de répétitions.
-     */
-    private executeLoop(loop: Loop): ExecutionResult {
+    /** Réévalue les conditions booléennes après chaque tour; les nombres fixent le nombre de tours. */
+    visitLoop(loop: VisitorLoop): ExecutionResult {
         const initialValue = this.evaluate(loop.loopExpression);
         if (typeof initialValue === 'boolean') {
             let shouldContinue = initialValue;
@@ -247,7 +273,11 @@ class RoboMooveInterpreter {
                 if (result.returned) {
                     return result;
                 }
-                shouldContinue = this.evaluateLoopCondition(loop);
+                const nextValue = this.evaluate(loop.loopExpression);
+                if (typeof nextValue !== 'boolean') {
+                    throw new InterpreterRuntimeError('A boolean loop condition must remain boolean.');
+                }
+                shouldContinue = nextValue;
             }
             return NO_RETURN;
         }
@@ -264,17 +294,8 @@ class RoboMooveInterpreter {
         return NO_RETURN;
     }
 
-    /** Vérifie le type de la condition booléenne à chaque itération. */
-    private evaluateLoopCondition(loop: Loop): boolean {
-        const value = this.evaluate(loop.loopExpression);
-        if (typeof value !== 'boolean') {
-            throw new InterpreterRuntimeError('A boolean loop condition must remain boolean.');
-        }
-        return value;
-    }
-
-    /** Convertit les distances en millimètres et ajoute une durée proportionnelle à la vitesse. */
-    private executeMovement(movement: Movement): void {
+    /** Convertit les distances en millimètres et horodate le déplacement. */
+    visitMovement(movement: VisitorMovement): ExecutionResult {
         const unit = movement.unit ?? 'mm';
         const distance = this.requireNumber(this.evaluate(movement.movementValue, unit), 'movement distance')
             * this.distanceScale(unit);
@@ -304,18 +325,25 @@ class RoboMooveInterpreter {
                 assertNever(movement.direction);
         }
         this.advanceTime(duration);
+        return NO_RETURN;
     }
 
-    /** Applique Clock/Anticlock et horodate la rotation à la vitesse angulaire définie ci-dessus. */
-    private executeRotation(rotation: Rotation): void {
+    /** Un return explicite arrête immédiatement la fonction englobante. */
+    visitReturn(statement: VisitorReturn): ExecutionResult {
+        return { returned: true, value: this.evaluate(statement.returnValue) };
+    }
+
+    /** Applique le sens de rotation et ajoute sa durée à la chronologie de la scène. */
+    visitRotation(rotation: VisitorRotation): ExecutionResult {
         const angle = this.requireNumber(this.evaluate(rotation.rotationAngle), 'rotation angle');
         const signedAngle = rotation.rotationDirection === 'Clock' ? angle : -angle;
         this.scene.robot.turn(signedAngle);
         this.advanceTime(Math.abs(angle) / ROTATION_SPEED_DEGREES_PER_SECOND * 1000);
+        return NO_RETURN;
     }
 
-    /** La vitesse DSL est une distance par seconde; le simulateur la conserve en mm/s. */
-    private executeSetSpeed(statement: SetSpeed): void {
+    /** Convertit la vitesse spécifiée en unité de distance par seconde, stockée en mm/s. */
+    visitSetSpeed(statement: VisitorSetSpeed): ExecutionResult {
         const unit = statement.unit ?? 'mm';
         const speed = this.requireNumber(this.evaluate(statement.speed, unit), 'robot speed')
             * this.distanceScale(unit);
@@ -323,30 +351,62 @@ class RoboMooveInterpreter {
             throw new InterpreterRuntimeError('Robot speed must be greater than zero.');
         }
         this.scene.robot.speed = speed;
+        return NO_RETURN;
     }
 
-    /** Évalue récursivement les expressions et propage l'unité à travers les opérateurs composés. */
+    visitBooleanLiteral(literal: VisitorBooleanLiteral): RuntimeValue {
+        return literal.bool;
+    }
+
+    visitIntegerLiteral(literal: VisitorIntegerLiteral): RuntimeValue {
+        return literal.integer;
+    }
+
+    visitReferenceVariable(reference: VisitorReferenceVariable): RuntimeValue {
+        return this.readVariable(this.resolveReference(reference.variable.ref, 'variable reference'));
+    }
+
+    visitDistance(_sensor: VisitorDistance): RuntimeValue {
+        return this.readDistance(this.currentSensorUnit);
+    }
+
+    visitTimestamp(_sensor: VisitorTimestamp): RuntimeValue {
+        return this.readTimestamp(this.currentSensorUnit);
+    }
+
+    visitMonoExpression(expression: VisitorMonoExpression): RuntimeValue {
+        return this.evaluateUnary(
+            expression.unop,
+            this.evaluate(expression.monoArg, this.currentSensorUnit)
+        );
+    }
+
+    visitBinaryExpression(expression: VisitorBinaryExpression): RuntimeValue {
+        return this.evaluateBinary(expression, this.currentSensorUnit);
+    }
+
+    /** Résout la valeur associée au nœud de variable dans les cadres actifs. */
+    visitVariable(variable: VisitorVariable): RuntimeValue {
+        return this.readVariable(variable);
+    }
+
+    /** Les paramètres sont enregistrés dans le même environnement que les variables locales. */
+    visitParameter(parameter: VisitorParameter): RuntimeValue {
+        return this.readVariable(parameter);
+    }
+
+    /** Délègue la visite récursive de l'expression au visiteur correspondant à son type. */
     private evaluate(expression: Expression, sensorUnit?: Units): RuntimeValue {
-        switch (expression.$type) {
-            case 'BooleanLiteral':
-                return expression.bool;
-            case 'IntegerLiteral':
-                return expression.integer;
-            case 'ReferenceVariable':
-                return this.readVariable(this.resolveReference(expression.variable.ref, 'variable reference'));
-            case 'Distance':
-                return this.readDistance(sensorUnit);
-            case 'Timestamp':
-                return this.readTimestamp(sensorUnit);
-            case 'MonoExpression':
-                return this.evaluateUnary(expression.unop, this.evaluate(expression.monoArg, sensorUnit));
-            case 'BinaryExpression':
-                return this.evaluateBinary(expression, sensorUnit);
-            case 'CallFunction':
-                return this.evaluateCall(expression);
-            default:
-                return assertNever(expression);
+        this.sensorUnits.push(sensorUnit);
+        try {
+            return acceptVisitor(expression, this);
+        } finally {
+            this.sensorUnits.pop();
         }
+    }
+
+    private get currentSensorUnit(): Units | undefined {
+        return this.sensorUnits[this.sensorUnits.length - 1];
     }
 
     /** Applique l'opérateur unaire après vérification de son type d'opérande. */
@@ -408,7 +468,7 @@ class RoboMooveInterpreter {
     private evaluateCall(call: CallFunction): RuntimeValue {
         const fn = this.resolveReference(call.function.ref, 'function call');
         const args = call.args.map(argument => this.evaluate(argument));
-        return this.executeFunction(fn, args);
+        return this.invokeFunction(fn, args);
     }
 
     /** Recherche la liaison correspondant à l'identité AST de la variable. */

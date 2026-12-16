@@ -13,6 +13,7 @@
         "watch": "concurrently -n tsc,esbuild -c blue,yellow \"tsc -b tsconfig.src.json --watch\" \"node esbuild.mjs --watch\"",
         "lint": "eslint src --ext ts",
         "langium:generate": "langium generate",
+        "langium:visitor": "langium-visitor",
         "langium:generate:production": "langium generate --mode=production",
         "langium:watch": "langium generate --watch",
         "vscode:prepublish": "npm run build && npm run lint",
@@ -52,6 +53,7 @@
         "@codingame/esbuild-import-meta-url-plugin": "~1.0.2",
         "vite": "~5.2.7",
         "http-server": "~14.1.1",
+        "langium-visitor": "^1.4.6",
         "vitest": "~1.4.0"
     },
     "volta": {
