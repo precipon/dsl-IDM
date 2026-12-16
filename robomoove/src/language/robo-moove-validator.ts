@@ -2,7 +2,7 @@
 import type { ValidationAcceptor, ValidationChecks } from 'langium';
 
 // Importation des types du modèle AST généré automatiquement par Langium
-import type { RoboMooveAstType, FunctionDef, CallFunction } from './generated/ast.js';
+import type { RoboMooveAstType, FunctionDef, CallFunction, Program } from './generated/ast.js';
 
 // Importation du type représentant les services de notre langage RoboMoove
 import type { RoboMooveServices } from './robo-moove-module.js';
@@ -12,6 +12,14 @@ import type { RoboMooveServices } from './robo-moove-module.js';
  * de notre langage RoboMoove auprès de Langium.
  *
  * Elle est appelée lors de l'initialisation des services du langage.
+ * Nous y associons chaque type d'élément de l'AST à sa méthode de validation correspondante.
+ * celles ci étant:
+ * - checkFunctionName : vérifie que le nom d'une fonction commence par une lettre minuscule.
+ * - checkArgumentCount : vérifie que le nombre d'arguments fournis lors d'un appel de fonction
+ *   correspond au nombre de paramètres définis dans cette fonction.
+ * - checkEntryFunction : vérifie que le programme définit une fonction nommée entry.
+ *
+ * @param services Les services du langage RoboMoove, permettant d'accéder aux fonctionnalités de Langium.
  */
 export function registerValidationChecks(services: RoboMooveServices) {
 
@@ -24,6 +32,9 @@ export function registerValidationChecks(services: RoboMooveServices) {
     // Association de chaque type d'élément de l'AST à sa méthode de validation.
     // La clé correspond au type d'élément et la valeur à la fonction qui le vérifie.
     const checks: ValidationChecks<RoboMooveAstType> = {
+
+        // Lorsqu'un programme est rencontré, on vérifie qu'il définit une fonction entry.
+        Program: validator.checkEntryFunction,
 
         // Lorsqu'une définition de fonction est rencontrée, on vérifie son nom.
         FunctionDef: validator.checkFunctionName,
@@ -45,12 +56,29 @@ export function registerValidationChecks(services: RoboMooveServices) {
 export class RoboMooveValidator {
 
     /**
+     * Vérifie que le programme définit une fonction nommée entry.
+     *
+     * @param program Le programme à vérifier.
+     * @param accept Permet de signaler un problème dans le code.
+     */
+    checkEntryFunction(program: Program, accept: ValidationAcceptor): void {
+        // Si le progamme ne contient pas de fonction nommée "entry", on signale une erreur.
+        if (!program.function.some(fn => fn.name === 'entry')) {
+            accept('error','Program must define a function named "entry".',{ node: program });
+        }
+    }
+
+    /**
      * Vérifie que le nom d'une fonction commence par une lettre minuscule.
      *
      * @param fn La définition de la fonction à vérifier.
      * @param accept Permet de signaler un problème (warning ou error) dans le code.
      */
     checkFunctionName(fn: FunctionDef, accept: ValidationAcceptor): void {
+
+        if (!fn.name) {
+            return;
+        }
 
         // Récupération du premier caractère du nom de la fonction.
         const first = fn.name.charAt(0);
@@ -62,11 +90,7 @@ export class RoboMooveValidator {
 
             // Signalement d'un avertissement (warning) dans l'éditeur.
             // Le problème est associé au nom de la fonction.
-            accept(
-                'warning',
-                'Function name should start with a lowercase letter.',
-                { node: fn, property: 'name' }
-            );
+            accept('warning','Function name should start with a lowercase letter.',{ node: fn, property: 'name' });
         }
     }
 
@@ -93,11 +117,7 @@ export class RoboMooveValidator {
             // Signalement d'une erreur (error) si les nombres sont différents.
             // Le message précise le nombre d'arguments attendu et celui reçu.
             // Le problème est associé aux arguments de l'appel de fonction.
-            accept(
-                'error',
-                `${fn.name} expects ${fn.functionParameter.length} argument(s), got ${call.args.length}.`,
-                { node: call, property: 'args' }
-            );
+            accept('error',`${fn.name} expects ${fn.functionParameter.length} argument(s), got ${call.args.length}.`,{ node: call, property: 'args' });
         }
     }
 }

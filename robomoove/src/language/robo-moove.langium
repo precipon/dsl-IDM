@@ -37,7 +37,6 @@ type BinaryOperator =
 // ! : négation logique
 type MonoOperator = '-' | '!';
 
-
 interface Program {
     function: FunctionDef[]
 }
@@ -59,7 +58,11 @@ interface Declaration extends Variable {
     unit?: Units
 }
 
-// ================= Statements =================
+////////////////
+// Statements //
+////////////////
+
+// Union de toutes les instructions valides dans un bloc '{ ... }'
 type Statement = Return | Condition | Declaration | Loop | Movement | Rotation
                | SetSpeed | Assignment | CallFunction;
 
@@ -88,6 +91,8 @@ interface SetSpeed {
     unit?: Units
 }
 interface Assignment {
+    // @ veux dire qu'on fait une référence croisée vers une variable existante
+    // Référence croisée c'est quand on veut utiliser une variable déjà déclarée dans le programme
     variable: @Variable
     expression: Expression
 }
@@ -196,6 +201,8 @@ CallFunction returns CallFunction:
 ////////////////////////////////////////////////////////////
 // EXPRESSIONS (DU MOINS PRIORITAIRE AU PLUS PRIORITAIRE) //
 ////////////////////////////////////////////////////////////
+
+// "||" < "&&" < "==, !=, ..."< "+, -" < "*, /" < "Primary"
 
 // Point d'entrée des expressions
 Expression returns Expression:
